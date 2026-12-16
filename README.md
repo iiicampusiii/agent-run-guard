@@ -107,7 +107,7 @@ Every step is appended to `journal.jsonl`. Call `guard.commit(state)` after mean
 python3 -m unittest discover -s tests -v
 ```
 
-The suite covers the six properties: successful pass-through, recoverable tool error, empty rejection, partial JSON rejection, step deadline, loop recovery, loop stall stop, checkpoint resume and the report. The recorded run is in [`evidence/tests.txt`](evidence/tests.txt); the pre-implementation red run is in [`evidence/tests-red.txt`](evidence/tests-red.txt).
+The suite covers eleven properties: successful pass-through, recoverable tool error (including a message that mentions JSON), empty rejection, partial JSON rejection, step deadline, stalled model call, loop recovery, loop stall stop, checkpoint resume (including after a terminal failure), max-steps, and the report. The recorded run is in [`evidence/tests.txt`](evidence/tests.txt); the pre-implementation red run is in [`evidence/tests-red.txt`](evidence/tests-red.txt).
 
 ## License
 

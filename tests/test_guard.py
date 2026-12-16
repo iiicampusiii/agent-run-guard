@@ -26,7 +26,7 @@ class GuardTests(unittest.TestCase):
 
     def test_tool_exception_is_recoverable(self):
         def boom(a, b):
-            raise TypeError("bad type for b")
+            raise TypeError("bad type for b, json-ish message")
 
         obs = self.g.step("tool:boom", boom, 1, "x")
         self.assertFalse(obs.ok)
@@ -103,8 +103,76 @@ class GuardTests(unittest.TestCase):
 
         self.g.step("tool:boom", boom)
         report = self.g.report()
-        self.assertIn("tool_call_error", report)
-        self.assertIn("1", report)
+        self.assertIn("- recovered: 1", report)
+        self.assertIn("| tool:boom | no | tool_call_error |", report)
+
+    def test_none_observation_rejected(self):
+        obs = self.g.step("tool:none", lambda: None)
+        self.assertFalse(obs.ok)
+        self.assertEqual(obs.kind, "empty_observation")
+
+    def test_valid_json_string_accepted(self):
+        obs = self.g.step("tool:json", lambda: '{"a": 1}')
+        self.assertTrue(obs.ok)
+        self.assertEqual(obs.value, '{"a": 1}')
+
+    def test_stalled_model_call(self):
+        def slow_model(messages):
+            time.sleep(5)
+
+        result = run_agent("t", slow_model, {}, self.g, step_timeout=0.3)
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["stalled"])
+        self.assertEqual(result["kind"], "stalled")
+        report = self.g.report()
+        self.assertIn("| model | no | stalled |", report)
+        self.assertIn("- steps: 1", report)
+
+    def test_list_model_response_does_not_crash(self):
+        def model(messages):
+            return ["not", "a", "dict"]
+
+        result = run_agent("t", model, {}, self.g)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["kind"], "invalid_model_response")
+
+    def test_empty_model_payload_not_ok(self):
+        calls = {"n": 0}
+
+        def model(messages):
+            calls["n"] += 1
+            return {"content": "", "tool_calls": []}
+
+        result = run_agent("t", model, {}, self.g)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["kind"], "empty_observation")
+        self.assertIsNone(result["final"])
+
+    def test_resume_after_failure_returns_last_good(self):
+        self.g.step("a", lambda: 1)
+        self.g.commit({"stage": "after_a"})
+        self.g.commit({"error": "boom", "kind": "tool_call_error"}, terminal=True)
+        self.assertEqual(self.g.resume()["stage"], "after_a")
+
+    def test_resume_last_checkpoint_wins(self):
+        self.g.commit({"stage": "one"})
+        self.g.commit({"stage": "two"})
+        self.assertEqual(self.g.resume()["stage"], "two")
+
+    def test_max_steps_comes_from_guard(self):
+        guard = RunGuard(os.path.join(self.dir, "max"), max_steps=2)
+        guard.begin("t")
+
+        def model(messages):
+            return {"content": "", "tool_calls": [{"id": "1", "name": "ping", "args": {}}]}
+
+        def ping():
+            return "pong"
+
+        result = run_agent("t", model, {"ping": ping}, guard)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["steps"], 2)
+        self.assertEqual(result["kind"], "max_steps_exceeded")
 
 
 if __name__ == "__main__":

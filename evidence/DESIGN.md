@@ -10,8 +10,8 @@ Agent loops treat every step as all-or-nothing. A malformed tool call, an empty 
 2. **Failure classification.** An exception from a tool becomes `tool_call_error` with a machine-readable kind and `recoverable=True`, so the loop can feed a structured error back to the model and let it correct the call.
 3. **Empty-result rejection.** `None` or a blank string is never accepted as data; it becomes `empty_observation` (recoverable).
 4. **Truncated-result rejection.** A string that starts with `{` or `[` and does not parse as JSON becomes `partial_json` (recoverable). A complete JSON string is accepted.
-5. **Journal and checkpoints.** Every step and every explicit checkpoint is appended to a JSONL journal. `resume()` returns the last committed state, so completed work is not discarded when a process dies.
-6. **Triage report.** A generated report lists each step, its ok/failed state, its kind, the recovery count and the last checkpoint.
+5. **Journal and checkpoints.** Every step — including a stalled one — and every explicit checkpoint is appended to a JSONL journal. Terminal failures are tagged, and `resume()` returns the last non-terminal checkpoint, so completed work is not discarded when a process dies or a run fails.
+6. **Triage report.** A generated report lists each step, its ok/failed state, its kind, the total recovery count and the last non-terminal checkpoint.
 
 ## What it explicitly does NOT do
 
@@ -22,7 +22,7 @@ Agent loops treat every step as all-or-nothing. A malformed tool call, an empty 
 
 ## Why the fix is honest
 
-The reported failures are concrete and reproducible: an invalid tool call ends the run (#37916, #33504), an empty observation is treated as data (#38870), a phased response produces invalid JSON (#36290), and a silent stall runs for minutes with no signal (#26224). The guard addresses each mechanism at the step boundary and the tests demonstrate each property, including the failing-first run.
+The reported failures are concrete and reproducible: an invalid tool call ends the run (#37916, #33504), an empty observation is treated as data (#38870), a phased response produces invalid JSON (#36290), and a silent stall runs for minutes with no signal (#26224). The guard addresses each mechanism at the step boundary and the tests demonstrate each property, including the failing-first run and a second review pass after fixes.
 
 The demos use deterministic fake models and tools, so the behavior does not depend on any paid service or live model.
 

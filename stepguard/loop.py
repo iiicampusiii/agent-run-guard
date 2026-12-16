@@ -2,11 +2,13 @@
 
 The loop is deliberately small so the guard, not the framework, owns failure
 containment: every model call and every tool call passes through a guarded step,
-and every failed tool result comes back as text the model can recover from.
+every malformed model payload is classified instead of crashing, and every failed
+tool result comes back as text the model can recover from.
 """
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
 
 from .guard import Observation, RunGuard
@@ -14,79 +16,134 @@ from .guard import Observation, RunGuard
 SYSTEM = "You are a tool-calling assistant. Answer with a final message or tool calls."
 
 
+def _finish(
+    guard: RunGuard,
+    recovered: int,
+    index: int,
+    ok: bool,
+    final: str | None,
+    kind: str | None,
+    stalled: bool = False,
+) -> dict:
+    kind = kind or "unknown"
+    if not ok:
+        guard.commit({"error": final or kind, "kind": kind}, terminal=True)
+    return {
+        "ok": ok,
+        "final": final,
+        "recovered": recovered,
+        "stalled": stalled,
+        "steps": index,
+        "kind": None if ok else kind,
+    }
+
+
 def run_agent(
     goal: str,
     model: Callable[[list], dict],
     tools: dict[str, Callable[..., Any]],
     guard: RunGuard,
-    max_steps: int = 25,
+    max_steps: int | None = None,
     step_timeout: float | None = None,
 ) -> dict:
     """Run one agent goal.
 
     model(messages) -> {"content": str, "tool_calls": [{"id","name","args"}]}
-    tools: name -> callable. Returns a summary dict with ok/final/recovered/stalled.
+    or a plain string final answer. tools: name -> callable. Returns a summary
+    dict with ok/final/recovered/stalled/steps/kind.
     """
     if step_timeout is not None:
         guard.step_timeout = float(step_timeout)
+    limit = int(max_steps or guard.max_steps)
 
     messages = [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": goal},
     ]
     recovered = 0
+    empty_retries = 1
 
-    for index in range(max_steps):
+    for index in range(limit):
         response = guard.step("model", model, messages)
         if not response.ok:
-            guard.commit({"error": response.error, "kind": response.kind})
-            return {
-                "ok": False,
-                "final": None,
-                "recovered": recovered,
-                "stalled": response.kind == "stalled",
-                "steps": index,
-            }
+            return _finish(guard, recovered, index, False, response.error, response.kind, response.kind == "stalled")
 
-        data = response.value or {}
-        calls = data.get("tool_calls") or []
+        data = response.value
+        if isinstance(data, str):
+            stripped = data.strip()
+            if stripped[:1] in "{[":
+                try:
+                    data = json.loads(stripped)
+                except json.JSONDecodeError:
+                    return _finish(
+                        guard, recovered, index, False, None, "invalid_model_response"
+                    )
+            else:
+                data = {"content": data, "tool_calls": []}
+        if not isinstance(data, dict):
+            return _finish(guard, recovered, index, False, None, "invalid_model_response")
+
+        content = data.get("content")
+        calls = data.get("tool_calls")
+        if not isinstance(calls, list):
+            calls = []
+
         if not calls:
-            answer = data.get("content") or ""
-            guard.commit({"answer": answer})
+            if not isinstance(content, str) or not content.strip():
+                if empty_retries > 0:
+                    empty_retries -= 1
+                    empty = Observation(
+                        ok=False,
+                        error="model answer was empty",
+                        kind="empty_observation",
+                    )
+                    messages.append(
+                        {"role": "tool", "tool_call_id": "", "content": empty.content}
+                    )
+                    continue
+                return _finish(
+                    guard, recovered, index, False, None, "empty_observation"
+                )
+            guard.commit({"answer": content})
             return {
                 "ok": True,
-                "final": answer,
+                "final": content,
                 "recovered": recovered,
                 "stalled": False,
                 "steps": index + 1,
+                "kind": None,
             }
 
         for call in calls:
             name = call.get("name")
             fn = tools.get(name)
+            args = call.get("args") or {}
             if fn is None:
                 observation = Observation(
                     ok=False,
                     error=f"unknown tool: {name}",
                     kind="unknown_tool",
                 )
-            else:
-                observation = guard.step(
-                    f"tool:{name}",
-                    fn,
-                    **(call.get("args") or {}),
+            elif not isinstance(args, dict):
+                observation = Observation(
+                    ok=False,
+                    error="tool arguments must be an object",
+                    kind="invalid_tool_args",
                 )
+            else:
+                observation = guard.step(f"tool:{name}", fn, **args)
             if not observation.ok and observation.recoverable:
                 recovered += 1
             if not observation.ok and not observation.recoverable:
-                guard.commit({"error": observation.error, "kind": observation.kind})
-                return {
-                    "ok": False,
-                    "final": None,
-                    "recovered": recovered,
-                    "stalled": observation.kind == "stalled",
-                    "steps": index + 1,
-                }
+                return _finish(
+                    guard,
+                    recovered,
+                    index + 1,
+                    False,
+                    observation.error,
+                    observation.kind,
+                    stalled=observation.kind == "stalled",
+                )
             messages.append(
                 {
                     "role": "tool",
@@ -97,11 +154,4 @@ def run_agent(
 
         guard.commit({"step": index, "tools": [c.get("name") for c in calls]})
 
-    guard.commit({"error": "max_steps exceeded"})
-    return {
-        "ok": False,
-        "final": None,
-        "recovered": recovered,
-        "stalled": False,
-        "steps": max_steps,
-    }
+    return _finish(guard, recovered, limit, False, None, "max_steps_exceeded")

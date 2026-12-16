@@ -1,15 +1,23 @@
+test_empty_model_payload_not_ok (test_guard.GuardTests.test_empty_model_payload_not_ok) ... ok
 test_empty_string_is_rejected (test_guard.GuardTests.test_empty_string_is_rejected) ... ok
+test_list_model_response_does_not_crash (test_guard.GuardTests.test_list_model_response_does_not_crash) ... ok
 test_loop_recovers_invalid_tool_call (test_guard.GuardTests.test_loop_recovers_invalid_tool_call) ... ok
 test_loop_stops_on_stall (test_guard.GuardTests.test_loop_stops_on_stall) ... ok
+test_max_steps_comes_from_guard (test_guard.GuardTests.test_max_steps_comes_from_guard) ... ok
+test_none_observation_rejected (test_guard.GuardTests.test_none_observation_rejected) ... ok
 test_partial_json_is_rejected (test_guard.GuardTests.test_partial_json_is_rejected) ... ok
 test_report_lists_recovery (test_guard.GuardTests.test_report_lists_recovery) ... ok
+test_resume_after_failure_returns_last_good (test_guard.GuardTests.test_resume_after_failure_returns_last_good) ... ok
+test_resume_last_checkpoint_wins (test_guard.GuardTests.test_resume_last_checkpoint_wins) ... ok
 test_resume_returns_last_checkpoint (test_guard.GuardTests.test_resume_returns_last_checkpoint) ... ok
+test_stalled_model_call (test_guard.GuardTests.test_stalled_model_call) ... ok
 test_step_deadline_marks_stalled (test_guard.GuardTests.test_step_deadline_marks_stalled) ... ok
 test_success_returns_value (test_guard.GuardTests.test_success_returns_value) ... ok
 test_tool_exception_is_recoverable (test_guard.GuardTests.test_tool_exception_is_recoverable) ... ok
+test_valid_json_string_accepted (test_guard.GuardTests.test_valid_json_string_accepted) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 2.315s
+Ran 17 tests in 2.657s
 
 OK
 exit=0

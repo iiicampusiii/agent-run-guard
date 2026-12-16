@@ -6,7 +6,8 @@ The guard wraps a single step (a model call or a tool call) with:
     observation instead of an exception that aborts the loop;
   * rejection of empty and truncated/partial results, so they never reach the
     model as if they were data;
-  * a JSONL journal and checkpoints, so completed work survives a restart.
+  * a JSONL journal and checkpoints, so completed work survives a restart and
+    resume() returns the last non-terminal checkpoint.
 """
 
 from __future__ import annotations
@@ -109,14 +110,21 @@ class RunGuard:
             with open(self.journal, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
 
+    def _journal_step(self, name: str, ok: bool, kind: str, error: str | None = None) -> None:
+        self.step_count += 1
+        self._append({"type": "step", "name": name, "ok": ok, "kind": kind, "error": error})
+        self.log.append({"name": name, "ok": ok, "kind": kind, "error": error})
+
     def begin(self, goal: str) -> None:
         self._append({"type": "start", "goal": goal})
 
-    def commit(self, state: dict) -> None:
-        self._append({"type": "checkpoint", "state": dict(state), "steps": self.step_count})
+    def commit(self, state: dict, terminal: bool = False) -> None:
+        self._append(
+            {"type": "checkpoint", "state": dict(state), "steps": self.step_count, "terminal": bool(terminal)}
+        )
 
     def resume(self) -> dict | None:
-        """Return the state of the last committed checkpoint, or None."""
+        """Return the last NON-terminal checkpoint state, or None."""
         last = None
         if not os.path.exists(self.journal):
             return None
@@ -129,18 +137,11 @@ class RunGuard:
                     entry = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                if entry.get("type") == "checkpoint":
+                if entry.get("type") == "checkpoint" and not entry.get("terminal"):
                     last = entry.get("state")
         return last
 
     # ------------------------------------------------------------------- steps
-    @staticmethod
-    def _classify(error: str) -> str:
-        low = (error or "").lower()
-        if "json" in low:
-            return "partial_json"
-        return "tool_call_error"
-
     def _expired(self) -> bool:
         return (time.time() - self.started) > self.total_timeout
 
@@ -153,6 +154,7 @@ class RunGuard:
     ) -> Observation:
         if self._expired():
             self.stalled = True
+            self._journal_step(name, False, "stalled", "total deadline exceeded")
             return Observation(
                 ok=False,
                 error="total deadline exceeded",
@@ -182,11 +184,9 @@ class RunGuard:
                 kind="stalled",
                 recoverable=False,
             )
-            self._append({"type": "step", "name": name, "ok": False, "kind": "stalled"})
-            self.log.append({"name": name, "ok": False, "kind": "stalled"})
+            self._journal_step(name, False, "stalled", obs.error)
             return obs
 
-        self.step_count += 1
         if box.get("ok"):
             value = box.get("value")
             if value is None or (isinstance(value, str) and not value.strip()):
@@ -205,11 +205,10 @@ class RunGuard:
             else:
                 obs = Observation(ok=True, value=value)
         else:
-            error = box.get("error") or "unknown error"
             obs = Observation(
                 ok=False,
-                error=error,
-                kind=self._classify(error),
+                error=box.get("error") or "unknown error",
+                kind="tool_call_error",
                 recoverable=True,
             )
 
