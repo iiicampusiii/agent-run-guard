@@ -1,0 +1,15 @@
+test_empty_string_is_rejected (test_guard.GuardTests.test_empty_string_is_rejected) ... ok
+test_loop_recovers_invalid_tool_call (test_guard.GuardTests.test_loop_recovers_invalid_tool_call) ... ok
+test_loop_stops_on_stall (test_guard.GuardTests.test_loop_stops_on_stall) ... ok
+test_partial_json_is_rejected (test_guard.GuardTests.test_partial_json_is_rejected) ... ok
+test_report_lists_recovery (test_guard.GuardTests.test_report_lists_recovery) ... ok
+test_resume_returns_last_checkpoint (test_guard.GuardTests.test_resume_returns_last_checkpoint) ... ok
+test_step_deadline_marks_stalled (test_guard.GuardTests.test_step_deadline_marks_stalled) ... ok
+test_success_returns_value (test_guard.GuardTests.test_success_returns_value) ... ok
+test_tool_exception_is_recoverable (test_guard.GuardTests.test_tool_exception_is_recoverable) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.315s
+
+OK
+exit=0

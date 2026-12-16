@@ -1,0 +1,20 @@
+flowchart TD
+    A[Agent loop] --> G[RunGuard.step]
+    G --> D{Total deadline?}
+    D -- yes --> Z[stalled: stop loop, write report]
+    D -- no --> S[Run one step in a worker thread]
+    S --> R{Completed in time?}
+    R -- no --> Z
+    R -- yes --> V{Value returned?}
+    V -- empty --> E[empty_observation: recoverable]
+    V -- partial JSON --> P[partial_json: recoverable]
+    V -- exception --> T[tool_call_error: recoverable]
+    V -- valid --> O[accept result]
+    E --> M[Feed observation back to model]
+    P --> M
+    T --> M
+    O --> C[Checkpoint state]
+    M --> A
+    C --> J[(journal.jsonl)]
+    J --> RS[resume: last checkpoint]
+    Z --> RP[Markdown triage report]

@@ -1,0 +1,114 @@
+test_empty_string_is_rejected (test_guard.GuardTests.test_empty_string_is_rejected) ... ERROR
+test_loop_recovers_invalid_tool_call (test_guard.GuardTests.test_loop_recovers_invalid_tool_call) ... ERROR
+test_loop_stops_on_stall (test_guard.GuardTests.test_loop_stops_on_stall) ... ERROR
+test_partial_json_is_rejected (test_guard.GuardTests.test_partial_json_is_rejected) ... ERROR
+test_report_lists_recovery (test_guard.GuardTests.test_report_lists_recovery) ... ERROR
+test_resume_returns_last_checkpoint (test_guard.GuardTests.test_resume_returns_last_checkpoint) ... ERROR
+test_step_deadline_marks_stalled (test_guard.GuardTests.test_step_deadline_marks_stalled) ... ERROR
+test_success_returns_value (test_guard.GuardTests.test_success_returns_value) ... ERROR
+test_tool_exception_is_recoverable (test_guard.GuardTests.test_tool_exception_is_recoverable) ... ERROR
+
+======================================================================
+ERROR: test_empty_string_is_rejected (test_guard.GuardTests.test_empty_string_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_loop_recovers_invalid_tool_call (test_guard.GuardTests.test_loop_recovers_invalid_tool_call)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_loop_stops_on_stall (test_guard.GuardTests.test_loop_stops_on_stall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_partial_json_is_rejected (test_guard.GuardTests.test_partial_json_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_report_lists_recovery (test_guard.GuardTests.test_report_lists_recovery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_resume_returns_last_checkpoint (test_guard.GuardTests.test_resume_returns_last_checkpoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_step_deadline_marks_stalled (test_guard.GuardTests.test_step_deadline_marks_stalled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_success_returns_value (test_guard.GuardTests.test_success_returns_value)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+======================================================================
+ERROR: test_tool_exception_is_recoverable (test_guard.GuardTests.test_tool_exception_is_recoverable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>/tests/test_guard.py", line 16, in setUp
+    self.g = RunGuard(self.dir, step_timeout=2.0, total_timeout=10.0)
+             ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/stepguard/__init__.py", line 16, in __init__
+    raise NotImplementedError("not implemented yet")
+NotImplementedError: not implemented yet
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.007s
+
+FAILED (errors=9)
+exit=1

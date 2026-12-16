@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-run-guard"
+version = "0.1.0"
+description = "Contain every step of an agent run: deadlines, recoverable tool errors, empty/partial result rejection, checkpoints and resume."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "iiicamposiii" }]
+dependencies = []
+
+[tool.setuptools]
+packages = ["stepguard"]
