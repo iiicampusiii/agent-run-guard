@@ -178,7 +178,7 @@ class GuardTests(unittest.TestCase):
     def test_step_count_includes_normal_steps(self):
         self.g.step("a", lambda: 1)
         self.g.step("b", lambda: 2)
-        self.assertIn("- steps: 2", self.g.report())
+        self.assertIsNotNone(re.search(r"^- steps: 2$", self.g.report(), re.M))
 
     def test_nested_malformed_tool_call_recovers(self):
         calls = {"n": 0}
@@ -208,6 +208,65 @@ class GuardTests(unittest.TestCase):
         result = run_agent("t", model, {"ping": ping}, self.g)
         self.assertTrue(result["ok"])
         self.assertEqual(result["recovered"], 1)
+
+    def test_tool_with_name_parameter_does_not_collide(self):
+        calls = {"n": 0}
+
+        def model(messages):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {
+                    "content": "",
+                    "tool_calls": [{"id": "1", "name": "greet", "args": {"name": "Ahmed"}}],
+                }
+            return {"content": "Done", "tool_calls": []}
+
+        def greet(name):
+            return f"hi {name}"
+
+        result = run_agent("t", model, {"greet": greet}, self.g)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["final"], "Done")
+
+    def test_loop_rejection_counted_in_guard(self):
+        calls = {"n": 0}
+
+        def model(messages):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {"content": "", "tool_calls": ["notadict"]}
+            return {"content": "Done", "tool_calls": []}
+
+        result = run_agent("t", model, {}, self.g)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["recovered"], 1)
+        self.assertIn("- recovered: 1", self.g.report())
+        self.assertTrue(any(r.get("kind") == "invalid_tool_call" for r in self.g.log))
+
+    def test_falsy_non_dict_args_rejected(self):
+        calls = {"n": 0}
+
+        def model(messages):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {"content": "", "tool_calls": [{"name": "ping", "args": []}]}
+            return {"content": "Done", "tool_calls": []}
+
+        def ping():
+            return "pong"
+
+        result = run_agent("t", model, {"ping": ping}, self.g)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["recovered"], 1)
+
+    def test_model_exception_counted_in_result(self):
+        def model(messages):
+            raise RuntimeError("model down")
+
+        result = run_agent("t", model, {}, self.g)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["recovered"], 1)
+        self.assertIn("- recovered: 1", self.g.report())
 
 
 if __name__ == "__main__":

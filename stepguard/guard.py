@@ -227,6 +227,28 @@ class RunGuard:
             self.recovered += 1
         return obs
 
+    def call(self, name: str, fn: Callable[..., Any], args: dict | None = None) -> Observation:
+        """Run a tool with arbitrary argument keys.
+
+        Args are captured in a closure, not splatted into step()'s parameters, so a
+        tool argument named "name", "fn" or "self" cannot collide with the guard API.
+        """
+        boxed = dict(args or {})
+        return self.step(name, lambda: fn(**boxed))
+
+    def reject(
+        self,
+        name: str,
+        kind: str,
+        error: str,
+    ) -> Observation:
+        """Record a loop-level rejection as a journaled, counted step."""
+        self.step_count += 1
+        self.recovered += 1
+        self._append({"type": "step", "name": name, "ok": False, "kind": kind, "error": error})
+        self.log.append({"name": name, "ok": False, "kind": kind, "error": error})
+        return Observation(ok=False, error=error, kind=kind, recoverable=True)
+
     # ------------------------------------------------------------------ report
     def report(self) -> str:
         lines = [

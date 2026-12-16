@@ -66,6 +66,8 @@ def run_agent(
     for index in range(limit):
         response = guard.step("model", model, messages)
         if not response.ok:
+            if response.recoverable:
+                recovered += 1
             return _finish(guard, recovered, index, False, response.error, response.kind, response.kind == "stalled")
 
         data = response.value
@@ -116,36 +118,38 @@ def run_agent(
 
         for raw in calls:
             if not isinstance(raw, dict):
-                observation = Observation(
-                    ok=False,
-                    error="tool call must be an object",
-                    kind="invalid_tool_call",
+                observation = guard.reject(
+                    "tool:<invalid>",
+                    "invalid_tool_call",
+                    "tool call must be an object",
                 )
             else:
                 name = raw.get("name")
-                args = raw.get("args") or {}
+                args = raw.get("args")
+                if args is None:
+                    args = {}
                 if not isinstance(name, str) or not name:
-                    observation = Observation(
-                        ok=False,
-                        error="tool call name must be a non-empty string",
-                        kind="invalid_tool_call",
+                    observation = guard.reject(
+                        "tool:<invalid>",
+                        "invalid_tool_call",
+                        "tool call name must be a non-empty string",
                     )
                 elif not isinstance(args, dict) or not all(isinstance(k, str) for k in args):
-                    observation = Observation(
-                        ok=False,
-                        error="tool arguments must be an object with string keys",
-                        kind="invalid_tool_args",
+                    observation = guard.reject(
+                        f"tool:{name}",
+                        "invalid_tool_args",
+                        "tool arguments must be an object with string keys",
                     )
                 else:
                     fn = tools.get(name)
                     if fn is None:
-                        observation = Observation(
-                            ok=False,
-                            error=f"unknown tool: {name}",
-                            kind="unknown_tool",
+                        observation = guard.reject(
+                            f"tool:{name}",
+                            "unknown_tool",
+                            f"unknown tool: {name}",
                         )
                     else:
-                        observation = guard.step(f"tool:{name}", fn, **args)
+                        observation = guard.call(f"tool:{name}", fn, args)
             if not observation.ok and observation.recoverable:
                 recovered += 1
             if not observation.ok and not observation.recoverable:

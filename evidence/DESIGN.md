@@ -59,6 +59,8 @@ print(guard.report())    # markdown triage
 - In-process deadlines are cooperative: the loop stops on time, but a runaway thread cannot be killed from inside the same process.
 - JSON detection is heuristic: a free-text answer that happens to start with `{` or `[` must still be valid JSON, otherwise it is rejected as partial. This is intentional for tool outputs.
 - Checkpoints are caller-written. The guard does not infer state from tool effects.
+- `result["steps"]` counts model turns; the report's `steps` counts guarded steps (model calls plus tool calls). They answer different questions and are not interchangeable.
+- The low-level `RunGuard.step(name, fn, *args, **kwargs)` binds keyword arguments to its own parameters. Use `RunGuard.call(name, fn, args)` for tool arguments so keys like `name`, `fn` or `self` cannot collide.
 
 ## Files
 
