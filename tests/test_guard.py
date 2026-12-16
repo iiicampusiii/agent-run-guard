@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -103,7 +104,7 @@ class GuardTests(unittest.TestCase):
 
         self.g.step("tool:boom", boom)
         report = self.g.report()
-        self.assertIn("- recovered: 1", report)
+        self.assertIsNotNone(re.search(r"^- recovered: 1$", report, re.M))
         self.assertIn("| tool:boom | no | tool_call_error |", report)
 
     def test_none_observation_rejected(self):
@@ -173,6 +174,40 @@ class GuardTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["steps"], 2)
         self.assertEqual(result["kind"], "max_steps_exceeded")
+
+    def test_step_count_includes_normal_steps(self):
+        self.g.step("a", lambda: 1)
+        self.g.step("b", lambda: 2)
+        self.assertIn("- steps: 2", self.g.report())
+
+    def test_nested_malformed_tool_call_recovers(self):
+        calls = {"n": 0}
+
+        def model(messages):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {"content": "", "tool_calls": ["notadict"]}
+            return {"content": "Recovered from a malformed call entry.", "tool_calls": []}
+
+        result = run_agent("t", model, {}, self.g)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["recovered"], 1)
+
+    def test_non_string_tool_args_keys_recover(self):
+        calls = {"n": 0}
+
+        def model(messages):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return {"content": "", "tool_calls": [{"name": "ping", "args": {1: 2}}]}
+            return {"content": "Recovered from non-string args.", "tool_calls": []}
+
+        def ping():
+            return "pong"
+
+        result = run_agent("t", model, {"ping": ping}, self.g)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["recovered"], 1)
 
 
 if __name__ == "__main__":

@@ -65,4 +65,4 @@ print(guard.report())    # markdown triage
 - `stepguard/guard.py` — deadlines, classification, journal, checkpoints, report.
 - `stepguard/loop.py` — minimal tool loop that feeds observations back.
 - `stepguard/cli.py` — three deterministic scenarios (recover, stall, resume).
-- `tests/test_guard.py` — one test per property, including the red phase.
+- `tests/test_guard.py` — one or more tests per property; the pre-implementation red run is `evidence/tests-red.txt`.

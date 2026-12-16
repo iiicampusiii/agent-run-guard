@@ -114,24 +114,38 @@ def run_agent(
                 "kind": None,
             }
 
-        for call in calls:
-            name = call.get("name")
-            fn = tools.get(name)
-            args = call.get("args") or {}
-            if fn is None:
+        for raw in calls:
+            if not isinstance(raw, dict):
                 observation = Observation(
                     ok=False,
-                    error=f"unknown tool: {name}",
-                    kind="unknown_tool",
-                )
-            elif not isinstance(args, dict):
-                observation = Observation(
-                    ok=False,
-                    error="tool arguments must be an object",
-                    kind="invalid_tool_args",
+                    error="tool call must be an object",
+                    kind="invalid_tool_call",
                 )
             else:
-                observation = guard.step(f"tool:{name}", fn, **args)
+                name = raw.get("name")
+                args = raw.get("args") or {}
+                if not isinstance(name, str) or not name:
+                    observation = Observation(
+                        ok=False,
+                        error="tool call name must be a non-empty string",
+                        kind="invalid_tool_call",
+                    )
+                elif not isinstance(args, dict) or not all(isinstance(k, str) for k in args):
+                    observation = Observation(
+                        ok=False,
+                        error="tool arguments must be an object with string keys",
+                        kind="invalid_tool_args",
+                    )
+                else:
+                    fn = tools.get(name)
+                    if fn is None:
+                        observation = Observation(
+                            ok=False,
+                            error=f"unknown tool: {name}",
+                            kind="unknown_tool",
+                        )
+                    else:
+                        observation = guard.step(f"tool:{name}", fn, **args)
             if not observation.ok and observation.recoverable:
                 recovered += 1
             if not observation.ok and not observation.recoverable:
@@ -147,11 +161,11 @@ def run_agent(
             messages.append(
                 {
                     "role": "tool",
-                    "tool_call_id": call.get("id", ""),
+                    "tool_call_id": raw.get("id", "") if isinstance(raw, dict) else "",
                     "content": observation.content,
                 }
             )
 
-        guard.commit({"step": index, "tools": [c.get("name") for c in calls]})
+        guard.commit({"step": index, "tools": [c.get("name") if isinstance(c, dict) else None for c in calls]})
 
     return _finish(guard, recovered, limit, False, None, "max_steps_exceeded")

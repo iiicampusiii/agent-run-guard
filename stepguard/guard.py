@@ -212,6 +212,7 @@ class RunGuard:
                 recoverable=True,
             )
 
+        self.step_count += 1
         self._append(
             {
                 "type": "step",
