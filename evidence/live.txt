@@ -1,0 +1,14 @@
+# Live verification — iiicampusiii/agent-run-guard
+
+- timestamp: 2026-12-16T07:38:06Z
+- repo: https://github.com/iiicampusiii/agent-run-guard
+- http: 200
+- login: iiicampusiii
+- description: Contain every step of an agent run: per-step deadlines, recoverable tool errors, empty/partial result rejection, checkpoints and resume. Stdlib only, zero runtime cost.
+- topics: agent-runtime, ai-agents, checkpoints, fault-tolerance, python, resilience, tool-calling
+- default_branch: master
+- private: false
+- cover_bytes: 39322
+- readme: 5585 bytes
+- commits: 4 local
+- push: gh repo create --source . --remote=origin --push exit 0
